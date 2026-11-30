@@ -20,7 +20,9 @@ class ScopeTests(unittest.IsolatedAsyncioTestCase):
   async def visible():return self.items
   async def all_items():return 'folder',self.items
   async def check_admin(token):pass
-  scope.update(current_delivery=lambda:SimpleNamespace(visible_items=visible),document_delivery=SimpleNamespace(visible_items=visible),all_items=all_items,check_admin=check_admin)
+  async def ensure_folder():return 'folder'
+  async def manifest_data(folder):return {'items':self.items,'categories':[],'hidden_categories':[]}
+  scope.update(current_delivery=lambda:SimpleNamespace(visible_items=visible),document_delivery=SimpleNamespace(visible_items=visible),all_items=all_items,check_admin=check_admin,ensure_folder=ensure_folder,manifest_data=manifest_data,category_names=lambda data,scope:[])
  async def test_default_catalog_excludes_kiosk(self):
   result=await scope['list_public']();self.assertEqual({x['id'] for x in result['items']},{'old','doc'})
  async def test_kiosk_catalog_is_separate(self):
