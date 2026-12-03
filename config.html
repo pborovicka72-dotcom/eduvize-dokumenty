@@ -200,6 +200,7 @@ del.onclick=async()=>{
   await editor.flush();checkDeleteContext();
   const deletion=await documentDeleteRequest('/api/admin/documents/'+encodeURIComponent(item.id)+'/usage',{},checkDeleteContext);
   if(deletion.id!==item.id||typeof deletion.revision!=='string'||!deletion.revision||typeof deletion.name!=='string')throw Error('Dokument se nepodařilo ověřit. Obnovte seznam.');
+  if(deletion.complete===false||deletion.canDelete===false||(Array.isArray(deletion.items)&&deletion.items.length)){showUsage(deletion.items,deletion.complete===false?'Kontrola použití souboru není úplná. Smazání není možné.':'Soubor se používá. Smazání není možné.');return;}
   if(!await confirmDocumentDeletion(deletion.name))return;
   checkDeleteContext();del.textContent='Mažu…';
   await documentDeleteRequest('/api/admin/documents/'+encodeURIComponent(item.id),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:item.id,expectedRevision:deletion.revision})},checkDeleteContext);
