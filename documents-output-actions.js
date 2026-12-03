@@ -10,7 +10,7 @@
   if(mode==='nsp'){
    const s=config.segment,layoutId=Number(s?.style),segmentId=Number(s?.block);
    const rect=root.EduvizeNSPLayouts?.layouts?.[s?.orientation]?.[layoutId]?.[segmentId-1];
-   if(!['landscape','portrait'].includes(s?.orientation)||!Number.isInteger(layoutId)||!Number.isInteger(segmentId)||segmentId<1||!rect||root.EduvizeNSPLayouts.contentAllowed?.(...rect,s.orientation,layoutId,segmentId)!==true)fail('INVALID_GEOMETRY','Vyberte dostupný segment NSP.');
+   if(!['landscape','portrait'].includes(s?.orientation)||!Number.isInteger(layoutId)||!Number.isInteger(segmentId)||segmentId<1||!rect||root.EduvizeNSPPicker?.contentAllowed?.(...rect,s.orientation,layoutId,segmentId)!==true)fail('INVALID_GEOMETRY','Vyberte dostupný segment NSP.');
    geometry={registryId:'nsp-4k',registryVersion:1,orientation:s.orientation,layoutId,segmentId};
   }else if(mode==='kiosk'){
    const {width,height}=viewport||{};

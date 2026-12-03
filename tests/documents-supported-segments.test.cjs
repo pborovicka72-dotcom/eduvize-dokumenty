@@ -5,8 +5,8 @@ const vm = require('node:vm');
 const root = {
   EduvizeNSPLayouts: {
     layouts: {landscape: {1: [[3840, 2160], [1200, 2160]]}},
-    contentAllowed: (width, height, orientation, style, block) => block === 1
-  }
+  },
+  EduvizeNSPPicker: {contentAllowed: (width, height, orientation, style, block) => block === 1}
 };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../documents-output-actions.js'), 'utf8'), {window: root});
 const presentation = root.EduvizeDocumentsOutputBridge.presentation;
