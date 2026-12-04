@@ -275,16 +275,27 @@ function refreshDocumentCatalogPreview(){
  // The display renderer fetches the current catalog with cache:no-store on boot.
  for(const frame of document.querySelectorAll('#ev-preview iframe')){const src=frame.getAttribute('src');if(src)frame.setAttribute('src',src);}
 }
-let lastDocumentPreviewProfile='';
-function refreshDocumentPreview(){
- const picker=window.EduvizeSegmentSelection,session=window.EduvizeAdminAuth.status();
- if(!picker||!session.profileId)return;
- const profile=String(session.schoolId||'')+':'+session.profileId;
- if(profile===lastDocumentPreviewProfile)return;
+window.EduvizeDocumentsPreviewReady=()=>{
+ const session=window.EduvizeAdminAuth.status();
+ if(!session.connected||!session.schoolId||!session.profileId)return false;
+ try{window.EduvizeProfiles.assertOutputContext({appId:'documents',schoolId:String(session.schoolId),profileId:session.profileId});return true;}catch{return false;}
+};
+let documentPreviewRefreshEpoch=0,lastDocumentPreviewProfile='';
+async function refreshDocumentPreview(){
+ const epoch=++documentPreviewRefreshEpoch,session=window.EduvizeAdminAuth.status();
+ if(!session.profileId)return;
+ for(let attempt=0;attempt<200&&!window.EduvizeDocumentsPreviewReady();attempt++){
+  await new Promise(resolve=>setTimeout(resolve,50));
+  if(epoch!==documentPreviewRefreshEpoch)return;
+ }
+ if(!window.EduvizeDocumentsPreviewReady()||epoch!==documentPreviewRefreshEpoch)return;
+ const picker=window.EduvizeSegmentSelection;
+ if(!picker)return;
+ const profile=String(session.schoolId)+':'+session.profileId;
+ if(profile===lastDocumentPreviewProfile&&document.querySelector('#ev-preview iframe'))return;
  lastDocumentPreviewProfile=profile;
  const frame=document.querySelector('#ev-preview iframe');
  const shownProfile=frame?new URL(frame.src,location.href).searchParams.get('edu-profile'):null;
- // The picker already loaded this profile; rebuilding its iframe repaints the header.
  if(shownProfile!==session.profileId)picker.set(picker.params());
 }
 window.addEventListener('eduvize-admin-auth-change',refreshDocumentPreview);
@@ -295,7 +306,7 @@ window.EduvizeAdminAuth.ready.then(async()=>{
   refreshDocumentPreview();
  }catch(error){status(error.message);}
 });
-</script><script src="/eduvize-styly/design-system/nsp-geometry.js?v=20261203-documents-segments-r1"></script><script src="/eduvize-styly/design-system/nsp-segments.js?v=20261203-documents-segments-r3"></script>
+</script><script src="/eduvize-styly/design-system/nsp-geometry.js?v=20261203-documents-segments-r1"></script><script src="/eduvize-styly/design-system/nsp-segments.js?v=20261204-documents-preview-ready-r1"></script>
 <link rel="stylesheet" data-edu-profiles-css href="/eduvize-styly/design-system/configuration-profiles.css?v=20261116-documents-current-r1"><script data-edu-profiles src="/eduvize-styly/design-system/configuration-profiles.js?v=20261119-global-departure-dialog-r2"></script>
 <script src="/eduvize-styly/design-system/output-client.js?v=20261116-documents-current-r1"></script><script src="/eduvize-styly/design-system/load-saved-app.js?v=20261119-global-reader-r1"></script><script src="/eduvize-styly/design-system/output-actions.js?v=20261203-kiosk-nsp-style1-r1"></script><script src="/eduvize-dokumenty/documents-output-adapter.js?v=71d22a46bba8006dd932"></script><script src="/eduvize-dokumenty/documents-output-actions.js?v=20261204-documents-save-presentation-r1"></script><script id="eduvize-profile-adapter">
 function documentPresentation(config){
