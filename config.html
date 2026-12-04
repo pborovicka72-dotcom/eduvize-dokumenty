@@ -275,7 +275,18 @@ function refreshDocumentCatalogPreview(){
  // The display renderer fetches the current catalog with cache:no-store on boot.
  for(const frame of document.querySelectorAll('#ev-preview iframe')){const src=frame.getAttribute('src');if(src)frame.setAttribute('src',src);}
 }
-function refreshDocumentPreview(){const picker=window.EduvizeSegmentSelection;if(picker)picker.set(picker.params());}
+let lastDocumentPreviewProfile='';
+function refreshDocumentPreview(){
+ const picker=window.EduvizeSegmentSelection,session=window.EduvizeAdminAuth.status();
+ if(!picker||!session.profileId)return;
+ const profile=String(session.schoolId||'')+':'+session.profileId;
+ if(profile===lastDocumentPreviewProfile)return;
+ lastDocumentPreviewProfile=profile;
+ const frame=document.querySelector('#ev-preview iframe');
+ const shownProfile=frame?new URL(frame.src,location.href).searchParams.get('edu-profile'):null;
+ // The picker already loaded this profile; rebuilding its iframe repaints the header.
+ if(shownProfile!==session.profileId)picker.set(picker.params());
+}
 window.addEventListener('eduvize-admin-auth-change',refreshDocumentPreview);
 window.addEventListener('eduvize-profile-selected',()=>{refreshDocumentPreview();const profile=window.EduvizeAdminAuth.status().profileId;if(profile&&profile!==loadingDocumentProfile&&profile!==loadedDocumentProfile)void load();});
 window.EduvizeAdminAuth.ready.then(async()=>{
