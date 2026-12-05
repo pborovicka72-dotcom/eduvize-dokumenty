@@ -70,6 +70,8 @@ class ProfileIsolationTests(unittest.TestCase):
  def setUp(self):
   self.schools={'one':{'id':'a'*32,'profileId':'b'*32,'name':'Škola A'},'two':{'id':'c'*32,'profileId':'d'*32,'name':'Škola B'}}
   self.backend=MemoryProfiles();self.store=SchoolProfileStore(self.backend,lock)
+  for school in self.schools.values():
+   self.backend.data[(school['id'],school['profileId'])]={'format':'eduvize-profile','version':1,'id':school['profileId'],'name':school['name'],'revision':1,'updatedAt':'2026-12-05T00:00:00Z','apps':{}}
   api=FastAPI()
   @api.middleware('http')
   async def reset(request,call_next):

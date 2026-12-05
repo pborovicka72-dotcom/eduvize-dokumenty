@@ -8,8 +8,9 @@ import psycopg
 import qrcode
 import qrcode.image.svg
 import io
+import os
 
-MOBILE = 'https://pborovicka72-dotcom.github.io/eduvize-kiosek/remote.html'
+MOBILE = os.getenv('PUBLIC_BASE_URL', 'https://skola.eduvize.cz').rstrip('/') + '/eduvize-kiosek/remote.html'
 LEASE = 120
 LIVE = 20
 PAIR = 120

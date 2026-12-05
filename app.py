@@ -17,7 +17,7 @@ DEFAULT_CATEGORIES=["Oznámení","Akce a události","Výuka a vzdělávání","�
 MAX_SIZE=100*1024*1024
 TYPES={".pdf":"application/pdf",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".mp4":"video/mp4",".webm":"video/webm"}
 app=FastAPI(title="Eduvize – Dokumenty")
-app.add_middleware(CORSMiddleware,allow_origins=["https://eduvize-prubeh-dne.onrender.com","https://pborovicka72-dotcom.github.io","https://eduvize-weather.onrender.com","https://eduvize-aktuality.onrender.com","https://eduvize-design-system-api.onrender.com","https://eduvize-skolni-systemy.onrender.com","http://127.0.0.1:8789","https://eduvize-jidelnicek.onrender.com","http://127.0.0.1:8790"],
+app.add_middleware(CORSMiddleware,allow_origins=["https://eduvize-prubeh-dne.onrender.com","https://pborovicka72-dotcom.github.io","https://eduvize-weather.onrender.com","https://eduvize-aktuality.onrender.com","https://eduvize-design-system-api.onrender.com","https://eduvize-skolni-systemy.onrender.com","http://127.0.0.1:8789","https://eduvize-jidelnicek.onrender.com","http://127.0.0.1:8790",os.getenv('PUBLIC_BASE_URL','https://skola.eduvize.cz').rstrip('/')],
     allow_methods=['GET','POST','PUT','PATCH','DELETE'],allow_headers=['Authorization','Content-Type'])
 administration.install_admin(app)
 lock=asyncio.Lock()
@@ -91,7 +91,7 @@ def config():return FileResponse(ROOT/"config.html")
 @app.get("/design-system")
 @app.get("/design-system/")
 def design_system_redirect():
-    return RedirectResponse("https://eduvize-design-system-api.onrender.com/",status_code=307)
+    return RedirectResponse(os.getenv('PUBLIC_BASE_URL','https://skola.eduvize.cz').rstrip('/')+'/',status_code=307)
 
 @app.get("/api/document-categories")
 async def public_categories():
@@ -127,8 +127,11 @@ async def list_public(scope:str="documents"):
     return {"items":public_items(items if scope=="all" else [x for x in items if in_document_scope(x,scope)])}
 @app.get("/api/admin/documents")
 async def list_admin(authorization:str|None=Header(default=None),scope:str="documents"):
-    await check_admin(authorization);document_scope(scope);_,items=await all_items();items=[x for x in items if in_document_scope(x,scope)]
-    return {"items":sorted(items,key=lambda x:(x.get("position",0),x["name"]))}
+    await check_admin(authorization);document_scope(scope)
+    data=await manifest_data(await ensure_folder())
+    items=[x for x in data['items'] if in_document_scope(x,scope)]
+    return {"items":sorted(items,key=lambda x:(x.get("position",0),x["name"])),
+            "categories":category_names(data,scope),"hidden_categories":data.get("hidden_categories",[])}
 @app.get("/api/admin/categories")
 async def list_categories(authorization:str|None=Header(default=None),scope:str="documents"):
     await check_admin(authorization)
