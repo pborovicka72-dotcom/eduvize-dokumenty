@@ -6,7 +6,7 @@
 <div id="browse"></div>
 <div id="detail" class="hidden edu-document-fullscreen"><div id="viewer-title" hidden></div><div id="pdfTools"></div><div class="viewer" id="viewer"></div><div class="controls" id="controls"><button class="edu-document-tool" id="prev">← Předchozí</button><span class="edu-pagination-status" id="kioskPdfPosition" role="status" aria-live="polite"></span><button class="edu-document-tool" id="next">Další →</button><button class="edu-document-tool hidden" id="returnCatalog">Zpět na dokumenty</button><button class="edu-document-tool hidden" id="pdfOverview">Přehled stránek</button><span class="edu-document-zoom" id="pdfPosition" role="status" aria-live="polite"></span></div></div>
 </section></main>
-<script src="/eduvize-styly/design-system/output-client.js?v=71d22a46bba8006dd932"></script><script src="/eduvize-styly/design-system/output-runtime.js?v=20261203-kiosk-nsp-style1-r2"></script><script>/* Bind the shared published metrics; never infer presentation from URL or preferences. */
+<script src="/eduvize-styly/design-system/output-client.js?v=71d22a46bba8006dd932"></script><script src="/eduvize-styly/design-system/output-runtime.js?v=20261204-first-page-delay-r1"></script><script>/* Bind the shared published metrics; never infer presentation from URL or preferences. */
 (function(root){'use strict';
  const headerKeys=['height','icon','title','meta','padding','gap'];
  const textKeys=['body','title','label','caption','footnote','value'];
@@ -50,7 +50,7 @@
 <script>
 let dispose=()=>{},update;
 const publishedPresentation=window.EduvizeDocumentsPublishedPresentation.create(document.querySelector('.shell'));
-function publishedAutoplay(host,advance,seconds=12){const id=setInterval(()=>{if(!document.hidden&&!window.EduvizeOutputModes.isInteractive())advance();},Math.max(3,Math.min(120,Number(seconds)||12))*1000);const before=dispose;dispose=()=>{before();clearInterval(id);};return()=>clearInterval(id);}
+function publishedAutoplay(host,advance,seconds=12){const stop=window.EduvizePageTiming.firstInterval(()=>{if(!document.hidden&&!window.EduvizeOutputModes.isInteractive())advance();},Math.max(3,Math.min(120,Number(seconds)||12))*1000,host);const before=dispose;dispose=()=>{before();stop();};return stop;}
 function boot(snapshot){
 
 const $=id=>document.getElementById(id),params=new URLSearchParams();
@@ -138,7 +138,7 @@ function layoutCatalog(){
  catalogPrevious.disabled=catalogPage===0;catalogNext.disabled=catalogPage===catalogPages-1;catalogStatus.textContent=(catalogPage+1)+' / '+catalogPages;
 }
 function queueCatalog(){if(!catalogQueued){catalogQueued=true;requestAnimationFrame(layoutCatalog)}}
-setInterval(()=>{if((screen==='folders'||screen==='category')&&catalogPages>1&&(document.documentElement.dataset.eduInteraction==='display'||!window.EduvizeOutputModes.isInteractive())){catalogPage=(catalogPage+1)%catalogPages;layoutCatalog()}},20000);
+window.EduvizePageTiming.firstInterval(()=>{if((screen==='folders'||screen==='category')&&catalogPages>1&&(document.documentElement.dataset.eduInteraction==='display'||!window.EduvizeOutputModes.isInteractive())){catalogPage=(catalogPage+1)%catalogPages;layoutCatalog()}},20000,$('browse'));
 new ResizeObserver(queueCatalog).observe($('browse'));document.fonts?.ready.then(queueCatalog);window.addEventListener('resize',queueCatalog);
 
 function showFolders(){documentReady();catalogPage=0;stopPdfPreviews();leaveDocument();screen='folders';category=null;selected=null;$('detail').classList.add('hidden');$('browse').classList.remove('hidden');$('browse').replaceChildren();const cats=[...new Set(docs.map(categoryOf))];setHeading('Kategorie dokumentů',cats.length+' '+(cats.length>=1&&cats.length<=4?'kategorie':'kategorií'));if(!cats.length){$('browse').append(node('div','empty','Zatím nejsou zveřejněné žádné dokumenty.'));return}const grid=node('div','grid');for(const name of cats){const count=docs.filter(d=>categoryOf(d)===name).length;const interactive=document.documentElement.dataset.eduInteraction!=='display'&&window.EduvizeOutputModes.isInteractive();const b=node(interactive?'button':'div','tile folder-tile');if(interactive)b.type='button';const icon=node('span','folder-icon');icon.innerHTML=folderIcon;const title=node('div','tile-title',name);const foot=node('div','tile-foot');foot.append(node('span','',count+' '+(count===1?'dokument':count<5?'dokumenty':'dokumentů')),node('span','arrow',interactive?'→':''));b.append(icon,title,foot);if(interactive)b.onclick=()=>showCategory(name);grid.append(b)}$('browse').append(grid);queueCatalog()}

@@ -4,7 +4,9 @@ class EmptyCursor:
     def fetchone(self):return None
     def fetchall(self):return []
 class Connection:
-    def __init__(self,path):self.conn=sqlite3.connect(path)
+    def __init__(self,path):
+        self.conn=sqlite3.connect(path)
+        self.conn.create_function('OCTET_LENGTH',1,lambda value:len(value) if value is not None else None)
     def execute(self,sql,args=()):
         if 'pg_advisory_xact_lock' in sql:return EmptyCursor()
         if 'to_regclass' in sql:
