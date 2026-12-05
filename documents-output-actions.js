@@ -53,7 +53,12 @@
    }
    const adapter=registeredAdapter();
    if(typeof adapter?.draft!=='function')fail('UNSUPPORTED_APP','Výstup Dokumentů není připojený k ověřenému adaptéru.');
-   if(!equal(config.presentation,before.presentation))fail('SETTINGS_REQUIRED','Nejprve uložte zvolený typ výstupu Dokumentů.');
+   // A confirmed save must publish its committed presentation. The live form can
+   // change interaction controls while the save is being acknowledged, but the
+   // physical output slot (mode and geometry) must still match this operation.
+   if(savedCommit){
+    if(root.EduvizeOutputActions.canonicalSlot(config.presentation)!==root.EduvizeOutputActions.canonicalSlot(before.presentation))fail('CONTEXT_CHANGED','Typ nebo segment výstupu se během ukládání změnil. Zkuste uložení znovu.');
+   }else if(!equal(config.presentation,before.presentation))fail('SETTINGS_REQUIRED','Nejprve uložte zvolený typ výstupu Dokumentů.');
    const value=await adapter.draft(config,copy(config.presentation));
    if(!equal(context(),before)||!value||value.schemaVersion!==1||value.payloadVersion!==1||!equal(value.presentation,config.presentation))fail('INVALID_DRAFT','Adaptér vrátil neplatný uložený výstup.');
    return value;
