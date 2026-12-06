@@ -149,8 +149,7 @@ function loadPdf(doc){
   if(!window.pdfjsLib)await pdfLibraryReady;
   if(!window.pdfjsLib)throw Error('Knihovna PDF.js není dostupná');
   window.pdfjsLib.GlobalWorkerOptions.workerSrc='/eduvize-styly/design-system/vendor/pdfjs-3.11.174/pdf.worker.min.js';
-  const response=await fetch(fileUrl(doc));if(!response.ok)throw Error('HTTP '+response.status);
-  return await window.pdfjsLib.getDocument({isEvalSupported:false,data:await response.arrayBuffer()}).promise;
+  return await window.pdfjsLib.getDocument({url:fileUrl(doc),isEvalSupported:false}).promise;
  })();previewCache.set(doc.id,pending);pending.catch(()=>{if(previewCache.get(doc.id)===pending)previewCache.delete(doc.id);});return pending;
 }
 let pendingPreviews=[],activePreviews=0;
