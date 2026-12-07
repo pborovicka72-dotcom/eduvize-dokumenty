@@ -38,6 +38,16 @@
    const inset=(m.header.height-m.header.icon)/2;
    html.style.setProperty('--edu-header-inset',inset+'px');
    html.style.setProperty('--edu-header-gap',inset+'px');
+   // Footer controls must use the canonical segment, even when the public
+   // page scales that segment into a smaller browser window.
+   if(p.mode!=='web'){
+    const vmin=Math.min(m.geometry.width,m.geometry.height)/100;
+    html.style.setProperty('--edu-footer-control-size',Math.max(48,Math.min(76,3.8*vmin))+'px');
+    html.style.setProperty('--edu-footer-text-size',Math.max(18,Math.min(28,1.5*vmin))+'px');
+   }else{
+    html.style.removeProperty('--edu-footer-control-size');
+    html.style.removeProperty('--edu-footer-text-size');
+   }
    fit();
   }
   root.addEventListener('resize',fit);
