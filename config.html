@@ -217,7 +217,7 @@ del.onclick=async()=>{
   status('Načteno dokumentů: '+remaining+'.','success','auth-status');
   status('Soubor byl smazán.','success');
   refreshDocumentCatalogPreview();
- }catch(error){showUsage([],error.message);status(error.message);}
+ }catch(error){showUsage(error.detail?.items||[],error.message);status(error.message);}
  finally{del.disabled=false;save.disabled=false;del.textContent='Smazat';row.removeAttribute('aria-busy');}
 };
 const summary=document.createElement('summary');summary.className='edu-item-editor__summary';

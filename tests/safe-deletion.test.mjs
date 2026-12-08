@@ -30,6 +30,6 @@ assert.match(text(r.dialog),/Hala/);assert.doesNotMatch(text(r.dialog),/Podrobno
 r=await run({complete:false});assert.equal(r.requests.length,1);assert.equal(r.dialog,undefined);
 r=await run({cancel:true});assert.equal(r.requests.length,1);assert.ok(r.dialog);assert.equal(r.loads,0);
 r=await run();assert.equal(r.requests.length,2);assert.equal(r.loads,1);
-r=await run({race:true});assert.equal(r.loads,0);assert.match(r.messages.join(' '),/Soubor se používá/);
+r=await run({race:true});assert.equal(r.loads,0);assert.match(r.messages.join(' '),/Soubor se používá/);assert.match(r.text,/Nové použití/);
 r=await run({offline:true});assert.equal(r.requests.length,1);assert.equal(r.dialog,undefined);
 console.log('Deletion UI warns about used files and confirms before deletion.');
