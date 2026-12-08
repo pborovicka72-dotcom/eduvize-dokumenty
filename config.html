@@ -176,34 +176,43 @@ function showUsage(items,message,target=usagePanel){
  if(groups.size>5){const entry=document.createElement('li');entry.textContent='Další místa použití: '+(groups.size-5)+'.';list.append(entry);}
  target.append(list);
 }
-function confirmDocumentDeletion(name,items){return new Promise(resolve=>{
+function confirmDocumentDeletion(name,onCancel){
  const dialog=document.createElement('dialog');dialog.className='edu-admin__card edu-document-delete-dialog';
  const heading=document.createElement('h2');heading.textContent='Skutečně chcete smazat soubor „'+name+'“?';
  heading.id='document-delete-'+item.id;dialog.setAttribute('aria-labelledby',heading.id);
- const text=document.createElement('p');text.textContent=items.length?'Soubor se používá. Z veřejného výstupu Dokumentů zmizí, ostatní dokumenty zůstanou dostupné. Přímé odkazy v jiných aplikacích mohou přestat fungovat.':'Soubor zmizí z veřejného výstupu Dokumentů. Ostatní dokumenty zůstanou dostupné.';
+ const text=document.createElement('p');text.setAttribute('role','status');text.setAttribute('aria-live','polite');text.textContent='Soubor zmizí z veřejného výstupu Dokumentů. Kontroluji použití v dalších aplikacích…';
  const uses=document.createElement('div');uses.className='edu-document-usage';
- if(items.length)showUsage(items,'Nalezená místa použití:',uses);
  const actions=document.createElement('div');actions.className='edu-admin__actions';
  const cancel=document.createElement('button');cancel.type='button';cancel.className='edu-admin__button edu-admin__button--secondary';cancel.textContent='Zrušit';
- const remove=document.createElement('button');remove.type='button';remove.className='edu-admin__button';remove.textContent='Smazat';
- let finished=false;function finish(value){if(finished)return;finished=true;if(dialog.open)dialog.close();dialog.remove();resolve(value);}
- cancel.onclick=()=>finish(false);remove.onclick=()=>finish(true);dialog.addEventListener('cancel',event=>{event.preventDefault();finish(false);});dialog.addEventListener('close',()=>finish(false));
+ const remove=document.createElement('button');remove.type='button';remove.className='edu-admin__button';remove.textContent='Smazat';remove.disabled=true;
+ let finished=false,confirmed=false,resolveDecision;
+ const decision=new Promise(resolve=>{resolveDecision=resolve;});
+ function close(){if(dialog.open)dialog.close();dialog.remove();}
+ function cancelDialog(){if(finished||confirmed)return;finished=true;onCancel();close();resolveDecision(false);}
+ cancel.onclick=cancelDialog;
+ remove.onclick=()=>{if(finished||confirmed||remove.disabled)return;confirmed=true;cancel.disabled=true;remove.disabled=true;remove.textContent='Mažu…';text.textContent='Mažu soubor…';resolveDecision(true);};
+ dialog.addEventListener('cancel',event=>{event.preventDefault();cancelDialog();});dialog.addEventListener('close',cancelDialog);
  actions.append(cancel,remove);dialog.append(heading,text,uses,actions);document.body.append(dialog);
  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');cancel.focus();
-});}
+ return {decision,get cancelled(){return finished},ready(verifiedName,items){if(finished)return;heading.textContent='Skutečně chcete smazat soubor „'+verifiedName+'“?';text.textContent=items.length?'Soubor se používá. Z veřejného výstupu Dokumentů zmizí, ostatní dokumenty zůstanou dostupné. Přímé odkazy v jiných aplikacích mohou přestat fungovat.':'Soubor zmizí z veřejného výstupu Dokumentů. Ostatní dokumenty zůstanou dostupné.';uses.replaceChildren();if(items.length)showUsage(items,'Nalezená místa použití:',uses);remove.disabled=false;},fail(message,items){if(finished)return;confirmed=false;cancel.disabled=false;remove.disabled=true;remove.textContent='Smazat';text.textContent=message;uses.replaceChildren();if(items?.length)showUsage(items,'Nalezená místa použití:',uses);},close};
+}
 del.onclick=async()=>{
  del.disabled=true;save.disabled=true;row.setAttribute('aria-busy','true');
+ const controller=new AbortController();
+ const confirmation=confirmDocumentDeletion(item.name,()=>controller.abort());
  try{
   const checkDeleteContext=captureDocumentDeleteContext();
-  await editor.flush();checkDeleteContext();
-  status('Kontroluji použití souboru…');
-  const deletion=await documentDeleteRequest('/api/admin/documents/'+encodeURIComponent(item.id)+'/usage',{},checkDeleteContext);
+  await editor.flush();if(confirmation.cancelled)return;checkDeleteContext();
+  const deletion=await documentDeleteRequest('/api/admin/documents/'+encodeURIComponent(item.id)+'/usage',{signal:controller.signal},checkDeleteContext);
+  if(confirmation.cancelled)return;
   if(deletion.id!==item.id||typeof deletion.revision!=='string'||!deletion.revision||typeof deletion.usageRevision!=='string'||!deletion.usageRevision||typeof deletion.name!=='string')throw Error('Dokument se nepodařilo ověřit. Obnovte seznam.');
-  if(deletion.complete===false){showUsage(deletion.items,'Kontrola použití souboru není úplná. Smazání není možné.');return;}
+  if(deletion.complete===false){confirmation.fail('Kontrola použití souboru není úplná. Smazání není možné.',deletion.items);return;}
   const used=Array.isArray(deletion.items)?deletion.items:[];
-  if(!await confirmDocumentDeletion(deletion.name,used))return;
+  confirmation.ready(deletion.name,used);
+  if(!await confirmation.decision)return;
   checkDeleteContext();del.textContent='Mažu…';
   await documentDeleteRequest('/api/admin/documents/'+encodeURIComponent(item.id),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:item.id,expectedRevision:deletion.revision,force:used.length>0,expectedUsageRevision:deletion.usageRevision})},checkDeleteContext);
+  confirmation.close();
   documentEditors.delete(item.id);openDocumentEditors.delete(item.id);
   const container=$('items');
   for(const deletedRow of [...container.querySelectorAll('[data-doc-id]')].filter(element=>element.dataset.docId===String(item.id))){
@@ -217,7 +226,7 @@ del.onclick=async()=>{
   status('Načteno dokumentů: '+remaining+'.','success','auth-status');
   status('Soubor byl smazán.','success');
   refreshDocumentCatalogPreview();
- }catch(error){showUsage(error.detail?.items||[],error.message);status(error.message);}
+ }catch(error){if(!confirmation.cancelled){confirmation.fail(error.message,error.detail?.items||[]);showUsage(error.detail?.items||[],error.message);status(error.message);}}
  finally{del.disabled=false;save.disabled=false;del.textContent='Smazat';row.removeAttribute('aria-busy');}
 };
 const summary=document.createElement('summary');summary.className='edu-item-editor__summary';
