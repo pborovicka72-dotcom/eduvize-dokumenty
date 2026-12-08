@@ -6,7 +6,7 @@ const html=fs.readFileSync(new URL('../config.html',import.meta.url),'utf8');
 for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 const start=html.indexOf('const usagePanel=');
 const source=html.slice(start,html.indexOf('const summary=document.createElement',start));
-function element(){return {children:[],dataset:{},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},setAttribute(){},removeAttribute(){},addEventListener(type,fn){this.listeners??={};this.listeners[type]=fn},remove(){this.removed=true},focus(){},showModal(){this.open=true},close(){this.open=false;this.listeners?.close?.()},querySelectorAll(){return []},textContent:''};}
+function element(tag){return {tagName:tag?.toUpperCase(),children:[],dataset:{},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},setAttribute(){},removeAttribute(){},addEventListener(type,fn){this.listeners??={};this.listeners[type]=fn},remove(){this.removed=true},focus(){},showModal(){this.open=true},close(){this.open=false;this.listeners?.close?.()},querySelectorAll(){return []},textContent:''};}
 function text(node){return [node.textContent,...node.children.flatMap(text)].join(' ')}
 async function tickUntil(predicate){for(let i=0;i<100&&!predicate();i++)await Promise.resolve();assert.ok(predicate(),'Expected asynchronous state was not reached');}
 
@@ -33,6 +33,12 @@ async function run({items=[],cancel=false,complete=true,race=false,offline=false
   await tickUntil(()=>requests.length>0&&(!complete||offline||!removeButton.disabled));
   if(complete&&!offline){
    assert.match(text(dialog),items.length?/Soubor se používá/:/Soubor zmizí/);
+   if(items.length){
+    const usageDetails=dialog.children[2].children[0];
+    assert.equal(usageDetails.tagName,'DETAILS');
+    assert.equal(usageDetails.open,undefined,'Usage details must start collapsed');
+    assert.match(text(usageDetails.children[0]),/Nalezená místa použití \(1\)/);
+   }
    if(cancel)cancelButton.onclick();else removeButton.onclick();
   }
   await pending;
