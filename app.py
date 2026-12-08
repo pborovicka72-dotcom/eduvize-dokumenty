@@ -291,7 +291,9 @@ async def delete(doc_id:str,request:Request,authorization:str|None=Header(defaul
     storage,key=administration.ensure_cloud()
     result=storage.delete_document(key,await ensure_folder(),doc_id,
         body.get('confirm'),body.get('expectedRevision'),
-        (school_context.get() or {}).get('id','operator'))
+        (school_context.get() or {}).get('id','operator'),
+        force=body.get('force') is True,
+        expected_usage_revision=body.get('expectedUsageRevision'))
     current_delivery().invalidate()
     return result
 

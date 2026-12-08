@@ -59,6 +59,32 @@ class DeletionAPITests(unittest.TestCase):
         self.assertEqual(response.status_code,409)
         detail=response.json()['detail'];self.assertEqual(detail['code'],'material_in_use')
         self.assertTrue(any('Řády' in x['location'] for x in detail['items']));self.assertEqual(self.invalidations,0)
+    def test_force_delete_redacts_published_documents_and_keeps_output(self):
+        other='e'*32;other_file=self.put('other.pdf',b'%PDF-other','application/pdf')
+        with self.store.db() as conn:
+            conn.execute('CREATE TABLE eduvize_outputs_v1 (id TEXT PRIMARY KEY,school_id TEXT,profile_id TEXT,app_id TEXT,revision INTEGER,state TEXT,draft TEXT,snapshot TEXT)')
+            conn.execute('CREATE TABLE eduvize_output_media_refs_v1 (output_id TEXT,media_id TEXT,owner_id TEXT,file_id TEXT,version TEXT)')
+            snapshot={'presentation':{'mode':'web'},'payload':{'items':[{'id':self.doc,'mediaId':'m1'},{'id':other,'mediaId':'m2'}]},'media':[{'metadata':{'id':'m1'}},{'metadata':{'id':'m2'}}]}
+            conn.execute('INSERT INTO eduvize_outputs_v1 VALUES (%s,%s,%s,%s,%s,%s,%s,%s)',('o'*32,self.school,'p'*32,'documents',1,'published','{}',json.dumps(snapshot)))
+            for media,file in [('m1',self.file),('m2',other_file)]:conn.execute('INSERT INTO eduvize_output_media_refs_v1 VALUES (%s,%s,%s,%s,%s)',('o'*32,media,self.school,file,'v'))
+        usage=self.client.get(self.url+'/usage',headers=self.headers).json()
+        self.assertTrue(usage['items'])
+        base={'confirm':self.doc,'expectedRevision':usage['revision'],'expectedUsageRevision':usage['usageRevision']}
+        self.assertEqual(self.client.request('DELETE',self.url,headers=self.headers,json=base).status_code,409)
+        response=self.client.request('DELETE',self.url,headers=self.headers,json={**base,'force':True})
+        self.assertEqual(response.status_code,200)
+        with self.store.db() as conn:
+            saved=json.loads(conn.execute('SELECT snapshot FROM eduvize_outputs_v1 WHERE id=%s',('o'*32,)).fetchone()[0])
+            refs=conn.execute('SELECT media_id FROM eduvize_output_media_refs_v1 WHERE output_id=%s',('o'*32,)).fetchall()
+        self.assertEqual([item['id'] for item in saved['payload']['items']],[other])
+        self.assertEqual([item['metadata']['id'] for item in saved['media']],['m2'])
+        self.assertEqual(refs,[('m2',)])
+    def test_force_delete_rejects_usage_changed_since_warning(self):
+        usage=self.client.get(self.url+'/usage',headers=self.headers).json()
+        self.put('kiosk.json',{'format':'eduvize-kiosk','config':{'target':'/api/documents/'+self.doc+'/file'}})
+        response=self.client.request('DELETE',self.url,headers=self.headers,json={'confirm':self.doc,'expectedRevision':usage['revision'],'force':True,'expectedUsageRevision':usage['usageRevision']})
+        self.assertEqual(response.status_code,409)
+        self.assertEqual(self.client.get(self.url+'/usage',headers=self.headers).status_code,200)
     def test_failed_preflight_does_not_claim_unused(self):
         with self.store.db() as conn:self.store.insert(conn,self.school,'broken',self.root,'broken.json',False,'application/json',b'{')
         response=self.client.get(self.url+'/usage',headers=self.headers)
