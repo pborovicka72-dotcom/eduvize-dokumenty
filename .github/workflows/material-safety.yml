@@ -27,4 +27,5 @@ jobs:
       - name: Deletion confirmation and preview school context
         run: |
           node tests/safe-deletion.test.mjs
+          node tests/documents-published.test.cjs
           node tests/preview-profile.test.mjs

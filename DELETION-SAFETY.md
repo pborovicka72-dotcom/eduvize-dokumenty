@@ -12,9 +12,13 @@ projde úplným přepočtem dostupných zdrojů. Nový společný resolver tím 
 pro budoucí registr je připravené transakční rozhraní `replace_source`.
 
 Dokumenty mají autorizovaný preflight `/api/admin/documents/{id}/usage`, seznam míst
-použití, blokaci používaného souboru a potvrzení s názvem před mazáním. DELETE
-vyžaduje potvrzení ID a revizi kontroly a pod společným DB zámkem použití znovu ověří.
-Katalog, logické smazání a audit jsou jedna transakce. Změny konfigurací/publikací
+použití a potvrzení s názvem a dopadem před mazáním. Používaný soubor lze smazat
+po výslovném varování. DELETE vyžaduje potvrzení ID, revizi dokumentu a při vynuceném
+smazání také revizi nalezených vazeb; pod společným DB zámkem použití znovu ověří.
+Katalog, logické smazání, odstranění položky a média ze zveřejněných výstupů
+Dokumentů a audit jsou jedna transakce. Adresa výstupu a ostatní položky zůstávají.
+Přímé odkazy na soubor v jiných aplikacích mohou po potvrzeném smazání přestat fungovat.
+Změny konfigurací/publikací
 nesmějí přidat explicitní odkaz na již odstraněný materiál. Obecné storage DELETE
 blokuje obcházení ochrany. Veřejný soubor ověřuje živý stav i při staré procesní cache.
 
@@ -36,10 +40,8 @@ navrženým rozšířením. Samotná změna není důkazem nasazení ani Postgre
   koncept/publikace a případně dotčený výstup. Příklad: „Soubor Řád školy.pdf se
   používá v Kiosku Vstupní hala → Dokumenty a ve 2 publikovaných výstupech.“
   Odkazy na úpravu zobrazovat jen podle oprávnění uživatele.
-- Navržená první verze při existujících vazbách mazání **zablokuje** a nabídne
-  Zobrazit použití / Nahradit soubor / Zrušit. Po odstranění nebo nahrazení vazeb lze
-  kontrolu zopakovat. To je doporučené provedení nad rámec minimálního upozornění;
-  případné budoucí vynucené smazání vyžaduje explicitní samostatný návrh.
+- Při existujících vazbách se zobrazí varování a přehled míst použití. Uživatel může
+  potvrdit smazání; pokud se vazby nebo dokument mezitím změní, musí kontrolu zopakovat.
 - Nepoužívaný soubor: „Smazat soubor … ze školní knihovny?“ s pravdivou informací
   o koši/obnově podle adaptéru. Dokud není obnova dostupná, neslibovat ji.
 - Hromadné mazání ukáže počet a jména, souhrn použití a jasně určený rozsah akce;

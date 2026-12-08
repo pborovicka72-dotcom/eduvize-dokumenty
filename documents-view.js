@@ -186,7 +186,7 @@ function replaceSnapshot(next){
  const id=next.id;if(!/^[a-f0-9]{32}$/.test(id))throw Error('Neplatný výstup.');
  const entries=next.media||[],seen=new Set(),nextMedia=new Map();
  for(const entry of entries){if(!/^[a-f0-9]{32}$/.test(entry.id)||seen.has(entry.id)||entry.url!=='/api/public/v1/outputs/'+id+'/media/'+entry.id)throw Error('Neplatné médium.');seen.add(entry.id);nextMedia.set(entry.id,entry);}
- const items=next.payload.items;if(!Array.isArray(items)||!items.length||items.length>100||typeof next.payload.videoSound!=='boolean')throw Error('Neplatný katalog.');
+ const items=next.payload.items;if(!Array.isArray(items)||items.length>100||typeof next.payload.videoSound!=='boolean')throw Error('Neplatný katalog.');
  for(const item of items){if(!/^[a-f0-9]{32}$/.test(item.id)||!nextMedia.has(item.mediaId)||nextMedia.get(item.mediaId).mime!==item.mime||typeof item.name!=='string'||typeof item.category!=='string')throw Error('Neplatný dokument.');}
  const snapshotKey=JSON.stringify([id,next.publishedRevision,next.presentation.mode,next.payload.videoSound,items,entries]);
  if(snapshotKey===appliedSnapshotKey)return;
