@@ -9,7 +9,7 @@ for(const html of [live,published]){
  assert.match(html,/design-system\/documents-layout\.js\?v=20261213-shared-documents-r1/);
  assert.match(html,/design-system\/output-header\.js\?v=20261213-shared-documents-r1/);
  assert.match(html,/class="shell edu-output-page"/);
- assert.match(html,/documents-view\.js\?v=20261213-shared-documents-r1/);
+ assert.match(html,/documents-view\.js\?v=20261213-documents-footer-ready-r1/);
 }
 assert.doesNotMatch(published,/EduvizeDocumentsPublishedPresentation/);
 assert.doesNotMatch(renderer,/function documentCatalogLayout\(/);
