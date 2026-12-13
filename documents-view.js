@@ -3,7 +3,8 @@
    Only data acquisition and publication lifecycle differ between the pages. */
 const isPublished=document.documentElement.hasAttribute('data-documents-published');
 let dispose=()=>{},update;
-const publishedPresentation=isPublished?window.EduvizeDocumentsPublishedPresentation.create(document.querySelector('.shell')):null;
+const documentsLayout=window.EduvizeDocumentsLayout.create(document.querySelector('.shell'));
+if(!isPublished)documentsLayout.apply({mode:window.EduvizeOutputModes.mode(),interaction:window.EduvizeOutputModes.interaction?.()||'display'});
 function publishedAutoplay(host,advance,seconds=12){const stop=window.EduvizePageTiming.firstInterval(()=>{if(!document.hidden&&!window.EduvizeOutputModes.isInteractive())advance();},Math.max(3,Math.min(120,Number(seconds)||12))*1000,host);const before=dispose;dispose=()=>{before();stop();};return stop;}
 function boot(snapshot){
 
@@ -23,55 +24,22 @@ const fileUrl=d=>{if(!isPublished)return '/api/documents/'+encodeURIComponent(d.
 const folderIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 function documentReady(){const loading=document.getElementById('documentLoading');loading.hidden=true;loading.style.display='none';if(directDocument)document.documentElement.classList.add('document-ready');}
 function node(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
-function setHeading(title,count){$('heading-title').textContent=title;$('heading-count').textContent=count;$('heading-count').hidden=!count;$('documentNavigation').hidden=standaloneDocument&&!webOutput;$('back').hidden=screen==='folders';$('documentsHome').hidden=screen==='folders';{$('back').hidden=screen!=='document'||category===null&&!webOutput;document.querySelector('.edu-document-navigation').hidden=screen==='folders';document.querySelector('.edu-document-navigation-actions').hidden=standaloneDocument;$('controls').classList.toggle('hidden',screen!=='document');}publishedPresentation?.queueHeader();}
+function setHeading(title,count){$('heading-title').textContent=title;$('heading-count').textContent=count;$('heading-count').hidden=!count;$('documentNavigation').hidden=standaloneDocument&&!webOutput;$('back').hidden=screen==='folders';$('documentsHome').hidden=screen==='folders';{$('back').hidden=screen!=='document'||category===null&&!webOutput;document.querySelector('.edu-document-navigation').hidden=screen==='folders';document.querySelector('.edu-document-navigation-actions').hidden=standaloneDocument;$('controls').classList.toggle('hidden',screen!=='document');}documentsLayout.queueHeader();}
 function categoryDocs(){return category===null?docs:docs.filter(d=>categoryOf(d)===category)}
 function leaveDocument(){imageView?.destroy();imageView=null;if(standaloneDocument)return;directDocument=false;document.documentElement.classList.remove('document-output','document-ready');pdfViewport.activate(false);pdfRenderId++;}
 
 let catalogPage=0,catalogCapacity=1,catalogPages=1,catalogQueued=false;
-const catalogNav=node('nav','docs-catalog-pagination');catalogNav.hidden=true;catalogNav.setAttribute('aria-label','Stránkování dokumentů');
+const catalogNav=node('nav','docs-catalog-pagination');catalogNav.hidden=true;catalogNav.setAttribute('data-edu-output-footer','');catalogNav.setAttribute('aria-label','Stránkování dokumentů');
 const catalogPrevious=node('button','','← Předchozí'),catalogStatus=node('span'),catalogNext=node('button','','Další →');
 catalogPrevious.type=catalogNext.type='button';catalogStatus.setAttribute('role','status');
 catalogNav.append(catalogPrevious,catalogStatus,catalogNext);
 {
  catalogNav.classList.add('edu-kiosk-pagination');catalogPrevious.classList.add('edu-pagination-button');catalogNext.classList.add('edu-pagination-button');catalogStatus.classList.add('edu-pagination-status');
- const navigation=node('nav','edu-document-navigation');navigation.setAttribute('aria-label','Navigace dokumentů');
+ const navigation=node('nav','edu-document-navigation');navigation.setAttribute('aria-label','Navigace dokumentů');navigation.setAttribute('data-edu-output-footer','');
  const actions=node('div','edu-document-navigation-actions');actions.append($('back'),$('documentsHome'));navigation.append(actions,$('controls'));document.querySelector('.shell').append(navigation);
  $('controls').classList.add('edu-kiosk-pagination');$('prev').classList.add('edu-pagination-button');$('next').classList.add('edu-pagination-button');
 }$('browse').after(catalogNav);
 catalogPrevious.onclick=()=>{catalogPage--;layoutCatalog()};catalogNext.onclick=()=>{catalogPage++;layoutCatalog()};
-function documentCatalogLayout(width,height,{heading=64,count=1,folder=true}={}){
- const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- const mode=document.documentElement.dataset.outputMode||window.EduvizeOutputModes?.mode?.();
- const geometry=window.EduvizeSegmentProfile;
- const referenceHeading=mode==='kiosk'?geometry.header(geometry.resolve(innerWidth,innerHeight),'nsp').title:heading;
- const gap=clamp(Math.min(width,height)*.018,12,24);
- const compact=height<540;
- const minWidth=folder?300:360;
- const preferredWidth=folder?640:520;
- let columns=clamp(Math.floor((width+gap)/(preferredWidth+gap)),1,Math.min(count,6));
- if(!folder&&count>1&&width>=minWidth*2+gap&&columns===1)columns=2;
- if(folder&&count>4&&width>=minWidth*2+gap&&columns===1)columns=2;
- const maxRows=folder?4:3;
- const minHeight=folder?260:compact?150:Math.ceil(minWidth*1.42);
- const rows=clamp(Math.floor((height+gap)/(minHeight+gap)),1,Math.min(maxRows,Math.ceil(count/columns)));
- const slotWidth=(width-gap*(columns-1))/columns;
- const slotHeight=(height-gap*(rows-1))/rows;
- let cardWidth,cardHeight;
- if(folder){
-  cardWidth=Math.min(slotWidth,width<height*.9?Math.max(preferredWidth,Math.min(width,1000)):preferredWidth);
-  cardHeight=Math.min(slotHeight,Math.max(270,cardWidth*.7),420);
- }else if(compact){
-  cardWidth=Math.min(slotWidth,900);
-  cardHeight=Math.min(slotHeight,240);
- }else{
-  cardWidth=Math.min(slotWidth,preferredWidth,slotHeight/1.42);
-  cardHeight=cardWidth*1.42;
- }
- const titleBase=folder&&mode!=='web'?clamp(heading*.75,30,48):clamp(referenceHeading*.65,36,46);
- const title=Math.min(titleBase,Math.max(compact?22:28,cardHeight*(folder?.17:.16)));
- const gridWidth=Math.min(width,columns*cardWidth+gap*(columns-1));
- return {columns,rows,title,label:clamp(title*.6,16,30),gap,pad:clamp(title*.46,12,28),icon:clamp(title*1.12,38,64),cardHeight,gridWidth};
-}
 function layoutCatalog(){
  catalogQueued=false;
  const grid=$('browse').querySelector('.grid');
@@ -80,10 +48,11 @@ function layoutCatalog(){
  if(!w||!h||!tiles.length)return;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const heading=parseFloat(getComputedStyle($('heading-title')).fontSize)||64;
- let policy=documentCatalogLayout(w,h,{heading,count:tiles.length,folder:screen==='folders'});
+ const layoutOptions={heading,count:tiles.length,folder:screen==='folders',mode:document.documentElement.dataset.outputMode,geometry:documentsLayout.geometry()};
+ let policy=window.EduvizeDocumentsLayout.catalog(w,h,layoutOptions);
  catalogCapacity=policy.columns*policy.rows;catalogPages=Math.ceil(tiles.length/catalogCapacity);
  catalogNav.hidden=catalogPages<=1;
- if(!catalogNav.hidden)policy=documentCatalogLayout(w,Math.max(1,h-catalogNav.offsetHeight-12),{heading,count:tiles.length,folder:screen==='folders'});
+ if(!catalogNav.hidden)policy=window.EduvizeDocumentsLayout.catalog(w,Math.max(1,h-catalogNav.offsetHeight-12),layoutOptions);
  const {columns:cols,gap,pad,cardHeight}=policy;
  catalogCapacity=cols*policy.rows;catalogPages=Math.ceil(tiles.length/catalogCapacity);
  catalogPage=clamp(catalogPage,0,catalogPages-1);catalogNav.hidden=catalogPages<=1;
@@ -204,5 +173,5 @@ else{
 }
 const before=dispose;dispose=()=>{before();stopPdfPreviews();imageView?.destroy();imageView=null;pdfRenderId++;releasePdfCache();pdfGrid=null;pdfFile=null;pdfTotal=0;pdfViewport.activate(false);media.clear();docs=[];selected=null;appliedSnapshotKey=null;$('heading-title').textContent='Kategorie dokumentů';$('heading-count').textContent='';$('viewer').replaceChildren();$('browse').replaceChildren();document.querySelector('.shell').hidden=true;};
 }
-if(isPublished)window.EduvizeOutputRuntime.start({appId:'documents',render:async (snapshot,metrics)=>{publishedPresentation.apply(snapshot.presentation,metrics);document.documentElement.dataset.eduInteraction=snapshot.presentation.interaction;if(!update)boot(snapshot);update(snapshot);},onReady:()=>{document.getElementById('publication-status').hidden=true;},clear:()=>{dispose();document.getElementById('publication-status').hidden=false;document.getElementById('publication-status').textContent='Výstup není dostupný.';}});
+if(isPublished)window.EduvizeOutputRuntime.start({appId:'documents',render:async (snapshot,metrics)=>{documentsLayout.apply(snapshot.presentation,metrics);document.documentElement.dataset.eduInteraction=snapshot.presentation.interaction;if(!update)boot(snapshot);update(snapshot);},onReady:()=>{document.getElementById('publication-status').hidden=true;},clear:()=>{dispose();document.getElementById('publication-status').hidden=false;document.getElementById('publication-status').textContent='Výstup není dostupný.';}});
 else boot(null);
