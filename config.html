@@ -363,7 +363,7 @@ function reportDocumentOutputError(error){const sink=window.EduvizeProfiles?.sta
 const documentDependencies=documentsDependenciesReady(window,document);
 documentDependencies.catch(reportDocumentOutputError);
 window.EduvizeProfileAdapter=window.EduvizeDocumentsOutputBridge.wrapProfileAdapter({app:"documents",ready:documentDependencies,mountDocumentActions,read:()=>({schemaVersion:1,values:window.EduvizeProfiles.fields(["layout", "video-sound"]).read(),segment:window.EduvizeProfiles.segment()}),
-apply:async config=>{window.EduvizeProfiles.fields(["layout", "video-sound"]).apply(config.values);window.EduvizeProfiles.applySegment(config.segment);}},documentPresentation,async p=>{
+apply:async config=>{window.EduvizeProfiles.fields(["layout", "video-sound"]).apply({...config.values,layout:config.values?.layout==='kiosk'?'kiosk':'signage'});window.EduvizeProfiles.applySegment(config.segment);}},documentPresentation,async p=>{
 window.EduvizeOutputModes.setInteraction(p.interaction,{notify:false});
 if(p.mode==='kiosk'){window.EduvizeOutputModes.setKioskLayout(p.kioskLayout,{notify:false});if(window.EduvizeSegmentSelection?.setKioskGeometry?.(p.geometry)!==true)throw Error('Rozměry uloženého kiosku nyní nelze obnovit.');}
 });
