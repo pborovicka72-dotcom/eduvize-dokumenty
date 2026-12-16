@@ -1,7 +1,7 @@
 /* Native Documents settings only. Shared controller owns slot, publication and recovery storage. */
 (function(root){'use strict';
  const clone=value=>JSON.parse(JSON.stringify(value));
- const modeOf=value=>({normal:'web',signage:'nsp',kiosk:'kiosk'})[value];
+ const modeOf=value=>({normal:'nsp',signage:'nsp',kiosk:'kiosk'})[value];
  function fail(message){throw new Error(message);}
  function clean(config){
   if(config?.schemaVersion!==1||config.recoveryVersion!==1||!config.values||!modeOf(config.values.layout)||typeof config.values['video-sound']!=='boolean')fail('Rozpracované nastavení Dokumentů není platné.');
@@ -17,7 +17,7 @@
  function draft(config,presentation){
   if(config?.schemaVersion!==1||!config.presentation||JSON.stringify(config.presentation)!==JSON.stringify(presentation))fail('Nejprve uložte nastavení Dokumentů.');
   const c=clean({...config,recoveryVersion:1});
-  if(c.presentation.mode!=='web'&&!c.presentation.geometry)fail('Nejprve dokončete a uložte rozměry výstupu.');
+  if(!c.presentation.geometry)fail('Nejprve dokončete a uložte rozměry výstupu.');
   root.EduvizeOutputActions.canonicalSlot(c.presentation);
   return {schemaVersion:1,payloadVersion:1,payload:{selection:'visible-library',videoSound:c.values['video-sound']},presentation:clone(c.presentation)};
  }
